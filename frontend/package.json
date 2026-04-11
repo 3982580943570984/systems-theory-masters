@@ -1,0 +1,19 @@
+{
+  "name": "schwefel-frontend",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "tsc && vite build",
+    "preview": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "dependencies": {
+    "plotly.js-dist-min": "^2.35.2"
+  },
+  "devDependencies": {
+    "@types/plotly.js": "^2.33.4",
+    "typescript": "^5.8.3",
+    "vite": "^5.4.10"
+  }
+}
