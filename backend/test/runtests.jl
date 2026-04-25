@@ -23,9 +23,51 @@ end
         @test SchwefelBackend.DOMAIN_MIN <= result_a["bestPoint"]["x"] <= SchwefelBackend.DOMAIN_MAX
         @test SchwefelBackend.DOMAIN_MIN <= result_a["bestPoint"]["y"] <= SchwefelBackend.DOMAIN_MAX
         @test issorted(result_a["history"])
+        @test result_a["iterations"] == length(result_a["history"])
+        @test result_a["iterations"] <= result_a["requestedIterations"]
         @test result_a["bestValue"] == result_b["bestValue"]
         @test result_a["bestPoint"]["x"] == result_b["bestPoint"]["x"]
         @test result_a["bestPoint"]["y"] == result_b["bestPoint"]["y"]
+    end
+end
+
+@testset "Early stopping" begin
+    early_stop_params = Dict(
+        "ga" => Dict(
+            "populationSize" => 10,
+            "generations" => 10,
+            "crossoverRate" => 0.85,
+            "mutationRate" => 0.15,
+            "earlyStopPatience" => 1,
+            "minImprovement" => 1.0e9
+        ),
+        "pso" => Dict(
+            "swarmSize" => 10,
+            "iterations" => 10,
+            "inertia" => 0.72,
+            "cognitive" => 1.49,
+            "social" => 1.49,
+            "earlyStopPatience" => 1,
+            "minImprovement" => 1.0e9
+        ),
+        "sa" => Dict(
+            "chains" => 1,
+            "iterations" => 10,
+            "initialTemp" => 250.0,
+            "coolingRate" => 0.97,
+            "stepSigma" => 40.0,
+            "earlyStopPatience" => 1,
+            "minImprovement" => 1.0e9
+        )
+    )
+
+    for algorithm in ("ga", "pso", "sa")
+        params = resolve_params(algorithm, early_stop_params[algorithm])
+        result = optimize_algorithm(algorithm, 42, params)
+
+        @test result["iterations"] == 1
+        @test length(result["history"]) == 1
+        @test result["stoppedEarly"]
     end
 end
 
@@ -54,7 +96,9 @@ end
 
     @test optimize.status == 200
     @test optimize_body.algorithm == "ga"
-    @test length(optimize_body.history) == 120
+    @test optimize_body.iterations == length(optimize_body.history)
+    @test optimize_body.requestedIterations == 120
+    @test optimize_body.iterations <= optimize_body.requestedIterations
     @test optimize_body.bestValue >= 670
 
     invalid_payload = Dict(

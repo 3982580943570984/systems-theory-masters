@@ -39,6 +39,8 @@ type OptimizeResponse = {
   bestValue: number;
   history: number[];
   iterations: number;
+  requestedIterations: number;
+  stoppedEarly: boolean;
   elapsedMs: number;
   paramsUsed: Record<string, number>;
   reference: {
@@ -66,21 +68,27 @@ const parameterDefinitions: Record<AlgorithmId, ParameterDefinition[]> = {
     { key: "populationSize", label: "Размер популяции", hint: "Количество особей в поколении", step: "1" },
     { key: "generations", label: "Поколения", hint: "Число шагов эволюции", step: "1" },
     { key: "crossoverRate", label: "Вероятность скрещивания", hint: "Вероятность арифметического скрещивания", step: "0.01" },
-    { key: "mutationRate", label: "Вероятность мутации", hint: "Вероятность гауссовой мутации", step: "0.01" }
+    { key: "mutationRate", label: "Вероятность мутации", hint: "Вероятность гауссовой мутации", step: "0.01" },
+    { key: "earlyStopPatience", label: "Окно ранней остановки", hint: "Сколько шагов ждать без значимого улучшения", step: "1" },
+    { key: "minImprovement", label: "Минимальное улучшение", hint: "Минимальный прирост лучшего значения для сброса ожидания", step: "0.000001" }
   ],
   pso: [
     { key: "swarmSize", label: "Размер роя", hint: "Количество частиц", step: "1" },
     { key: "iterations", label: "Итерации", hint: "Число шагов оптимизации", step: "1" },
     { key: "inertia", label: "Инерция", hint: "Коэффициент сохранения скорости", step: "0.01" },
     { key: "cognitive", label: "Когнитивный коэффициент", hint: "Тяга к собственной лучшей точке", step: "0.01" },
-    { key: "social", label: "Социальный коэффициент", hint: "Тяга к глобальной лучшей точке", step: "0.01" }
+    { key: "social", label: "Социальный коэффициент", hint: "Тяга к глобальной лучшей точке", step: "0.01" },
+    { key: "earlyStopPatience", label: "Окно ранней остановки", hint: "Сколько шагов ждать без значимого улучшения", step: "1" },
+    { key: "minImprovement", label: "Минимальное улучшение", hint: "Минимальный прирост лучшего значения для сброса ожидания", step: "0.000001" }
   ],
   sa: [
     { key: "chains", label: "Число цепочек", hint: "Количество независимых запусков отжига", step: "1" },
     { key: "iterations", label: "Итерации", hint: "Количество шагов охлаждения", step: "1" },
     { key: "initialTemp", label: "Начальная температура", hint: "Стартовое значение температурного режима", step: "0.1" },
     { key: "coolingRate", label: "Скорость охлаждения", hint: "Множитель уменьшения температуры на шаге", step: "0.001" },
-    { key: "stepSigma", label: "Сигма шага", hint: "Размер случайного смещения точки", step: "0.1" }
+    { key: "stepSigma", label: "Сигма шага", hint: "Размер случайного смещения точки", step: "0.1" },
+    { key: "earlyStopPatience", label: "Окно ранней остановки", hint: "Сколько шагов ждать без значимого улучшения", step: "1" },
+    { key: "minImprovement", label: "Минимальное улучшение", hint: "Минимальный прирост лучшего значения для сброса ожидания", step: "0.000001" }
   ]
 };
 
@@ -102,6 +110,8 @@ const parameterNameMap: Record<string, string> = {
   initialTemp: "Начальная температура",
   coolingRate: "Скорость охлаждения",
   stepSigma: "Сигма шага",
+  earlyStopPatience: "Окно ранней остановки",
+  minImprovement: "Минимальное улучшение",
   seed: "Зерно"
 };
 
@@ -332,7 +342,8 @@ function renderResult(result: OptimizeResponse | null): void {
     <div class="metric"><small>Лучший y</small><strong>${formatNumber(result.bestPoint.y)}</strong></div>
     <div class="metric"><small>Лучшее значение</small><strong>${formatNumber(result.bestValue)}</strong></div>
     <div class="metric"><small>Время выполнения</small><strong>${result.elapsedMs} мс</strong></div>
-    <div class="metric"><small>Итерации</small><strong>${result.iterations}</strong></div>
+    <div class="metric"><small>Итерации</small><strong>${result.iterations} из ${result.requestedIterations}</strong></div>
+    <div class="metric"><small>Остановка</small><strong>${result.stoppedEarly ? "Ранняя остановка" : "Достигнут лимит"}</strong></div>
     <div class="metric"><small>Теоретическое значение</small><strong>${formatNumber(result.reference.value)}</strong></div>
     <div class="metric"><small>Теоретический x</small><strong>${formatNumber(result.reference.x)}</strong></div>
     <div class="metric"><small>Теоретический y</small><strong>${formatNumber(result.reference.y)}</strong></div>

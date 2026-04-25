@@ -19,6 +19,14 @@ function mutate_point(rng::AbstractRNG, point::Vector{Float64}, sigma::Float64)
     return domain_clamp(candidate)
 end
 
+function update_stagnation(best_value::Float64, last_improvement_value::Float64, stagnant_steps::Int, min_improvement::Float64)
+    if best_value - last_improvement_value > min_improvement
+        return best_value, 0
+    end
+
+    return last_improvement_value, stagnant_steps + 1
+end
+
 function run_ga(rng::AbstractRNG, params)
     population_size = Int(params["populationSize"])
     generations = Int(params["generations"])
@@ -27,6 +35,8 @@ function run_ga(rng::AbstractRNG, params)
     elitism = Int(params["elitism"])
     tournament_size = Int(params["tournamentSize"])
     mutation_sigma = Float64(params["mutationSigma"])
+    early_stop_patience = Int(params["earlyStopPatience"])
+    min_improvement = Float64(params["minImprovement"])
 
     population = [random_point(rng) for _ in 1:population_size]
     fitness = [schwefel(individual) for individual in population]
@@ -34,6 +44,8 @@ function run_ga(rng::AbstractRNG, params)
     best_index = argmax(fitness)
     best_point = copy(population[best_index])
     best_value = fitness[best_index]
+    last_improvement_value = best_value
+    stagnant_steps = 0
     history = Float64[]
 
     for _ in 1:generations
@@ -78,13 +90,17 @@ function run_ga(rng::AbstractRNG, params)
         end
 
         push!(history, best_value)
+        last_improvement_value, stagnant_steps = update_stagnation(best_value, last_improvement_value, stagnant_steps, min_improvement)
+        stagnant_steps >= early_stop_patience && break
     end
 
     return Dict(
         "bestPoint" => best_point,
         "bestValue" => best_value,
         "history" => history,
-        "iterations" => generations
+        "iterations" => length(history),
+        "requestedIterations" => generations,
+        "stoppedEarly" => length(history) < generations
     )
 end
 
@@ -95,6 +111,8 @@ function run_pso(rng::AbstractRNG, params)
     cognitive = Float64(params["cognitive"])
     social = Float64(params["social"])
     max_velocity = Float64(params["maxVelocity"])
+    early_stop_patience = Int(params["earlyStopPatience"])
+    min_improvement = Float64(params["minImprovement"])
 
     positions = [random_point(rng) for _ in 1:swarm_size]
     velocities = [[(rand(rng) * 2 - 1) * max_velocity, (rand(rng) * 2 - 1) * max_velocity] for _ in 1:swarm_size]
@@ -104,6 +122,8 @@ function run_pso(rng::AbstractRNG, params)
     global_best_index = argmax(personal_best_values)
     global_best_position = copy(personal_best_positions[global_best_index])
     global_best_value = personal_best_values[global_best_index]
+    last_improvement_value = global_best_value
+    stagnant_steps = 0
     history = Float64[]
 
     for _ in 1:iterations
@@ -134,13 +154,17 @@ function run_pso(rng::AbstractRNG, params)
         end
 
         push!(history, global_best_value)
+        last_improvement_value, stagnant_steps = update_stagnation(global_best_value, last_improvement_value, stagnant_steps, min_improvement)
+        stagnant_steps >= early_stop_patience && break
     end
 
     return Dict(
         "bestPoint" => global_best_position,
         "bestValue" => global_best_value,
         "history" => history,
-        "iterations" => iterations
+        "iterations" => length(history),
+        "requestedIterations" => iterations,
+        "stoppedEarly" => length(history) < iterations
     )
 end
 
@@ -150,6 +174,8 @@ function run_sa(rng::AbstractRNG, params)
     initial_temp = Float64(params["initialTemp"])
     cooling_rate = Float64(params["coolingRate"])
     step_sigma = Float64(params["stepSigma"])
+    early_stop_patience = Int(params["earlyStopPatience"])
+    min_improvement = Float64(params["minImprovement"])
 
     current_points = [random_point(rng) for _ in 1:chains]
     current_values = [schwefel(point) for point in current_points]
@@ -159,6 +185,8 @@ function run_sa(rng::AbstractRNG, params)
     best_chain = argmax(best_values)
     global_best_point = copy(best_points[best_chain])
     global_best_value = best_values[best_chain]
+    last_improvement_value = global_best_value
+    stagnant_steps = 0
     history = Float64[]
 
     for step in 1:iterations
@@ -186,13 +214,17 @@ function run_sa(rng::AbstractRNG, params)
         end
 
         push!(history, global_best_value)
+        last_improvement_value, stagnant_steps = update_stagnation(global_best_value, last_improvement_value, stagnant_steps, min_improvement)
+        stagnant_steps >= early_stop_patience && break
     end
 
     return Dict(
         "bestPoint" => global_best_point,
         "bestValue" => global_best_value,
         "history" => history,
-        "iterations" => iterations
+        "iterations" => length(history),
+        "requestedIterations" => iterations,
+        "stoppedEarly" => length(history) < iterations
     )
 end
 
@@ -221,6 +253,8 @@ function optimize_algorithm(algorithm::String, seed::Int, params)
         "bestValue" => result["bestValue"],
         "history" => result["history"],
         "iterations" => result["iterations"],
+        "requestedIterations" => result["requestedIterations"],
+        "stoppedEarly" => result["stoppedEarly"],
         "elapsedMs" => elapsed_ms,
         "paramsUsed" => params,
         "reference" => Dict("x" => REFERENCE_X, "y" => REFERENCE_Y, "value" => REFERENCE_VALUE)

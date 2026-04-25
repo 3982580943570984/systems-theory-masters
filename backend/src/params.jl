@@ -14,7 +14,9 @@ function field_label(key::Symbol)
         :chains => "Число цепочек",
         :initialTemp => "Начальная температура",
         :coolingRate => "Скорость охлаждения",
-        :stepSigma => "Сигма шага"
+        :stepSigma => "Сигма шага",
+        :earlyStopPatience => "Окно ранней остановки",
+        :minImprovement => "Минимальное улучшение"
     )
 
     return get(labels, key, String(key))
@@ -65,7 +67,9 @@ function defaults_for_algorithm(algorithm::String)
             "mutationRate" => 0.15,
             "elitism" => 2,
             "tournamentSize" => 3,
-            "mutationSigma" => 25.0
+            "mutationSigma" => 25.0,
+            "earlyStopPatience" => 25,
+            "minImprovement" => 1.0e-6
         )
     elseif algorithm == "pso"
         return Dict(
@@ -74,7 +78,9 @@ function defaults_for_algorithm(algorithm::String)
             "inertia" => 0.72,
             "cognitive" => 1.49,
             "social" => 1.49,
-            "maxVelocity" => 100.0
+            "maxVelocity" => 100.0,
+            "earlyStopPatience" => 25,
+            "minImprovement" => 1.0e-6
         )
     elseif algorithm == "sa"
         return Dict(
@@ -82,7 +88,9 @@ function defaults_for_algorithm(algorithm::String)
             "iterations" => 180,
             "initialTemp" => 250.0,
             "coolingRate" => 0.97,
-            "stepSigma" => 40.0
+            "stepSigma" => 40.0,
+            "earlyStopPatience" => 40,
+            "minImprovement" => 1.0e-6
         )
     end
 
@@ -101,7 +109,9 @@ function resolve_params(algorithm::String, raw_params)
             "mutationRate" => require_number(params, :mutationRate; default=defaults["mutationRate"], min=0.0, max=1.0),
             "elitism" => defaults["elitism"],
             "tournamentSize" => defaults["tournamentSize"],
-            "mutationSigma" => defaults["mutationSigma"]
+            "mutationSigma" => defaults["mutationSigma"],
+            "earlyStopPatience" => require_number(params, :earlyStopPatience; default=defaults["earlyStopPatience"], min=1, integer=true),
+            "minImprovement" => require_number(params, :minImprovement; default=defaults["minImprovement"], min=0.0)
         )
     elseif algorithm == "pso"
         return Dict(
@@ -110,7 +120,9 @@ function resolve_params(algorithm::String, raw_params)
             "inertia" => require_number(params, :inertia; default=defaults["inertia"], min=0.0, max=1.5, open_min=true),
             "cognitive" => require_number(params, :cognitive; default=defaults["cognitive"], min=0.0, max=3.0, open_min=true),
             "social" => require_number(params, :social; default=defaults["social"], min=0.0, max=3.0, open_min=true),
-            "maxVelocity" => defaults["maxVelocity"]
+            "maxVelocity" => defaults["maxVelocity"],
+            "earlyStopPatience" => require_number(params, :earlyStopPatience; default=defaults["earlyStopPatience"], min=1, integer=true),
+            "minImprovement" => require_number(params, :minImprovement; default=defaults["minImprovement"], min=0.0)
         )
     elseif algorithm == "sa"
         return Dict(
@@ -118,7 +130,9 @@ function resolve_params(algorithm::String, raw_params)
             "iterations" => require_number(params, :iterations; default=defaults["iterations"], min=10, integer=true),
             "initialTemp" => require_number(params, :initialTemp; default=defaults["initialTemp"], min=0.0, open_min=true),
             "coolingRate" => require_number(params, :coolingRate; default=defaults["coolingRate"], min=0.0, max=1.0, open_min=true, open_max=true),
-            "stepSigma" => require_number(params, :stepSigma; default=defaults["stepSigma"], min=0.0, open_min=true)
+            "stepSigma" => require_number(params, :stepSigma; default=defaults["stepSigma"], min=0.0, open_min=true),
+            "earlyStopPatience" => require_number(params, :earlyStopPatience; default=defaults["earlyStopPatience"], min=1, integer=true),
+            "minImprovement" => require_number(params, :minImprovement; default=defaults["minImprovement"], min=0.0)
         )
     end
 
